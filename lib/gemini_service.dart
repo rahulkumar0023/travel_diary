@@ -143,6 +143,7 @@ $combined
       return 'AI reflection unavailable without an API key.';
     }
 
+    // Prefer a richer model first, then fall back to a lighter model if needed.
     try {
       final model = GenerativeModel(
         model: 'gemini-2.0-pro-exp-02-05',
@@ -156,10 +157,34 @@ $text
 '''),
       ]);
 
-      return response.text;
+      if ((response.text ?? '').trim().isNotEmpty) {
+        return response.text;
+      }
+    } catch (_) {
+      // Swallow and attempt a lighter model below.
+    }
+
+    try {
+      final model = GenerativeModel(
+        model: 'gemini-2.0-flash',
+        apiKey: apiKey,
+      );
+      final response = await model.generateContent([
+        Content.text('''
+Act as an empathetic journal coach. Give a short reflection (2-3 sentences) that surfaces emotions and offers a supportive reframe.
+
+$text
+'''),
+      ]);
+
+      if ((response.text ?? '').trim().isNotEmpty) {
+        return response.text;
+      }
     } catch (_) {
       return null;
     }
+
+    return null;
   }
 
   AnalyzeResult _fallback(String text) {
